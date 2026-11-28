@@ -2,10 +2,88 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RotateCcw, Settings } from 'lucide-react';
 import { BackgroundLayer } from './components/BackgroundLayer';
 import { SettingsPanel } from './components/SettingsPanel';
-import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY, TIMER_DURATIONS } from './constants';
+import {
+  AMBIENT_SOUNDS,
+  DEFAULT_AMBIENT_SETTINGS,
+  DEFAULT_SETTINGS,
+  MAX_SIMULTANEOUS_SOUNDS,
+  SETTINGS_STORAGE_KEY,
+  TIMER_DURATIONS,
+} from './constants';
 import { isRtlLanguage, TRANSLATIONS } from './i18n';
-import type { TimerMode, UserSettings } from './types';
+import type {
+  AmbientAudioSettings,
+  AmbientSoundId,
+  AmbientSoundSlot,
+  TimerMode,
+  UserSettings,
+} from './types';
+import { ambientAudio, type AmbientPlaybackSnapshot } from './utils/ambientAudio';
 import { playAlarmChime } from './utils/sound';
+
+const VALID_SOUND_IDS = new Set<AmbientSoundId>(AMBIENT_SOUNDS.map((s) => s.id));
+
+function clampPercent(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || Number.isNaN(value)) return fallback;
+  return Math.min(100, Math.max(0, Math.round(value)));
+}
+
+function parseAmbientSettings(raw: unknown): AmbientAudioSettings {
+  if (!raw || typeof raw !== 'object') return DEFAULT_AMBIENT_SETTINGS;
+  const candidate = raw as Partial<AmbientAudioSettings>;
+
+  const lastSelectedSoundId =
+    typeof candidate.lastSelectedSoundId === 'string' &&
+    VALID_SOUND_IDS.has(candidate.lastSelectedSoundId as AmbientSoundId)
+      ? (candidate.lastSelectedSoundId as AmbientSoundId)
+      : null;
+
+  const selectedSounds: AmbientSoundSlot[] = [];
+  if (Array.isArray(candidate.selectedSounds)) {
+    const seen = new Set<AmbientSoundId>();
+    for (const item of candidate.selectedSounds) {
+      if (
+        item &&
+        typeof item === 'object' &&
+        typeof item.id === 'string' &&
+        VALID_SOUND_IDS.has(item.id as AmbientSoundId) &&
+        !seen.has(item.id as AmbientSoundId)
+      ) {
+        const soundId = item.id as AmbientSoundId;
+        seen.add(soundId);
+        selectedSounds.push({
+          id: soundId,
+          volume: clampPercent(item.volume, 75),
+        });
+        if (selectedSounds.length >= MAX_SIMULTANEOUS_SOUNDS) break;
+      }
+    }
+  }
+
+  const soundVolumes: Partial<Record<AmbientSoundId, number>> = {};
+  if (candidate.soundVolumes && typeof candidate.soundVolumes === 'object') {
+    for (const [k, v] of Object.entries(candidate.soundVolumes)) {
+      if (VALID_SOUND_IDS.has(k as AmbientSoundId)) {
+        soundVolumes[k as AmbientSoundId] = clampPercent(v, 75);
+      }
+    }
+  }
+
+  return {
+    lastSelectedSoundId,
+    selectedSounds,
+    soundVolumes,
+    masterVolume: clampPercent(candidate.masterVolume, DEFAULT_AMBIENT_SETTINGS.masterVolume),
+    isMuted:
+      typeof candidate.isMuted === 'boolean'
+        ? candidate.isMuted
+        : DEFAULT_AMBIENT_SETTINGS.isMuted,
+    loopEnabled:
+      typeof candidate.loopEnabled === 'boolean'
+        ? candidate.loopEnabled
+        : DEFAULT_AMBIENT_SETTINGS.loopEnabled,
+  };
+}
 
 function loadSavedSettings(): UserSettings {
   try {
@@ -59,6 +137,7 @@ function loadSavedSettings(): UserSettings {
       darkOverlay:
         typeof parsed.darkOverlay === 'boolean' ? parsed.darkOverlay : DEFAULT_SETTINGS.darkOverlay,
       customImageDataUrl,
+      ambientAudio: parseAmbientSettings(parsed.ambientAudio),
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -78,8 +157,11 @@ export default function App() {
   const [settings, setSettings] = useState<UserSettings>(() => loadSavedSettings());
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [ambientPlayback, setAmbientPlayback] = useState<AmbientPlaybackSnapshot>(() =>
+    ambientAudio.getSnapshot()
+  );
 
-  // Timer state — completely independent from settings panel open/close or customization edits
+  // Timer state — completely independent from settings panel open/close, visual backgrounds, or ambient audio
   const [mode, setMode] = useState<TimerMode>('focus');
   const [secondsLeft, setSecondsLeft] = useState<number>(TIMER_DURATIONS.focus);
   const [isRunning, setIsRunning] = useState(false);
@@ -93,6 +175,24 @@ export default function App() {
   const isRtl = isRtlLanguage(settings.language);
   const isPureBlack = settings.backgroundId === 'pure-black';
 
+  // Subscribe to ambient audio playback snapshot
+  useEffect(() => {
+    return ambientAudio.subscribe(setAmbientPlayback);
+  }, []);
+
+  // Sync restored ambient audio parameters (WITHOUT starting playback on startup)
+  useEffect(() => {
+    const { masterVolume, isMuted, loopEnabled, selectedSounds } = settings.ambientAudio;
+    ambientAudio.setMasterVolume(masterVolume);
+    ambientAudio.setMuted(isMuted);
+    ambientAudio.setLoopEnabled(loopEnabled);
+    selectedSounds.forEach((slot) => {
+      ambientAudio.setTrackVolume(slot.id, slot.volume);
+    });
+    // Only run once on mount to initialize restored parameters silently
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Sync HTML dir & lang attributes for proper RTL/LTR behavior
   useEffect(() => {
     document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
@@ -100,17 +200,14 @@ export default function App() {
   }, [isRtl, settings.language]);
 
   // Persist settings locally
-  const persistSettings = useCallback(
-    (next: UserSettings) => {
-      try {
-        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
-        setStorageWarning(null);
-      } catch {
-        setStorageWarning(TRANSLATIONS[next.language].settings.storageError);
-      }
-    },
-    []
-  );
+  const persistSettings = useCallback((next: UserSettings) => {
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+      setStorageWarning(null);
+    } catch {
+      setStorageWarning(TRANSLATIONS[next.language].settings.storageError);
+    }
+  }, []);
 
   const handleUpdateSettings = useCallback(
     (patch: Partial<UserSettings>) => {
@@ -123,7 +220,149 @@ export default function App() {
     [persistSettings]
   );
 
+  const updateAmbientSettings = useCallback(
+    (updater: (prev: AmbientAudioSettings) => AmbientAudioSettings) => {
+      setSettings((prev) => {
+        const nextAmbient = updater(prev.ambientAudio);
+        const next: UserSettings = { ...prev, ambientAudio: nextAmbient };
+        persistSettings(next);
+        return next;
+      });
+    },
+    [persistSettings]
+  );
+
+  const handleToggleSound = useCallback(
+    (id: AmbientSoundId) => {
+      ambientAudio.clearError();
+      const current = settings.ambientAudio;
+      const existingSlot = current.selectedSounds.find((s) => s.id === id);
+
+      if (existingSlot) {
+        const isCurrentlyPlaying = ambientPlayback.playingIds.includes(id);
+        if (isCurrentlyPlaying) {
+          ambientAudio.pauseTrack(id);
+        } else {
+          void ambientAudio.playTrack(id, existingSlot.volume);
+        }
+        updateAmbientSettings((prev) => ({
+          ...prev,
+          lastSelectedSoundId: id,
+        }));
+        return;
+      }
+
+      const defaultVol = current.soundVolumes[id] ?? 75;
+      let nextSelected: AmbientSoundSlot[];
+
+      if (current.selectedSounds.length < MAX_SIMULTANEOUS_SOUNDS) {
+        nextSelected = [...current.selectedSounds, { id, volume: defaultVol }];
+      } else {
+        // Prefer replacing a paused slot first so an active playing track isn't interrupted
+        const pausedSlot = current.selectedSounds.find(
+          (s) => !ambientPlayback.playingIds.includes(s.id)
+        );
+        const slotToReplace = pausedSlot ?? current.selectedSounds[0];
+        ambientAudio.stopTrack(slotToReplace.id);
+        nextSelected = [
+          ...current.selectedSounds.filter((s) => s.id !== slotToReplace.id),
+          { id, volume: defaultVol },
+        ];
+      }
+
+      updateAmbientSettings((prev) => ({
+        ...prev,
+        lastSelectedSoundId: id,
+        selectedSounds: nextSelected,
+        soundVolumes: { ...prev.soundVolumes, [id]: defaultVol },
+      }));
+
+      void ambientAudio.playTrack(id, defaultVol);
+    },
+    [settings.ambientAudio, ambientPlayback.playingIds, updateAmbientSettings]
+  );
+
+  const handleRemoveSound = useCallback(
+    (id: AmbientSoundId) => {
+      ambientAudio.stopTrack(id);
+      updateAmbientSettings((prev) => ({
+        ...prev,
+        selectedSounds: prev.selectedSounds.filter((s) => s.id !== id),
+      }));
+    },
+    [updateAmbientSettings]
+  );
+
+  const handleChangeSoundVolume = useCallback(
+    (id: AmbientSoundId, volume: number) => {
+      const clamped = clampPercent(volume, 75);
+      ambientAudio.setTrackVolume(id, clamped);
+      updateAmbientSettings((prev) => ({
+        ...prev,
+        selectedSounds: prev.selectedSounds.map((s) =>
+          s.id === id ? { ...s, volume: clamped } : s
+        ),
+        soundVolumes: { ...prev.soundVolumes, [id]: clamped },
+      }));
+    },
+    [updateAmbientSettings]
+  );
+
+  const handleMasterPlayPause = useCallback(() => {
+    ambientAudio.clearError();
+    if (ambientPlayback.playingIds.length > 0) {
+      ambientAudio.pauseAll();
+    } else {
+      settings.ambientAudio.selectedSounds.forEach((slot) => {
+        void ambientAudio.playTrack(slot.id, slot.volume);
+      });
+    }
+  }, [ambientPlayback.playingIds.length, settings.ambientAudio.selectedSounds]);
+
+  const handleMasterStop = useCallback(() => {
+    ambientAudio.clearError();
+    ambientAudio.stopAll();
+  }, []);
+
+  const handleChangeMasterVolume = useCallback(
+    (volume: number) => {
+      const clamped = clampPercent(volume, 75);
+      if (settings.ambientAudio.isMuted && clamped > 0) {
+        ambientAudio.setMuted(false);
+      }
+      ambientAudio.setMasterVolume(clamped);
+      updateAmbientSettings((prev) => ({
+        ...prev,
+        masterVolume: clamped,
+        isMuted: clamped > 0 ? false : prev.isMuted,
+      }));
+    },
+    [settings.ambientAudio.isMuted, updateAmbientSettings]
+  );
+
+  const handleToggleMute = useCallback(() => {
+    const nextMuted = !settings.ambientAudio.isMuted;
+    ambientAudio.setMuted(nextMuted);
+    updateAmbientSettings((prev) => ({
+      ...prev,
+      isMuted: nextMuted,
+    }));
+  }, [settings.ambientAudio.isMuted, updateAmbientSettings]);
+
+  const handleToggleLoop = useCallback(() => {
+    const nextLoop = !settings.ambientAudio.loopEnabled;
+    ambientAudio.setLoopEnabled(nextLoop);
+    updateAmbientSettings((prev) => ({
+      ...prev,
+      loopEnabled: nextLoop,
+    }));
+  }, [settings.ambientAudio.loopEnabled, updateAmbientSettings]);
+
   const handleResetDefaults = useCallback(() => {
+    ambientAudio.stopAll();
+    ambientAudio.setMasterVolume(DEFAULT_AMBIENT_SETTINGS.masterVolume);
+    ambientAudio.setMuted(DEFAULT_AMBIENT_SETTINGS.isMuted);
+    ambientAudio.setLoopEnabled(DEFAULT_AMBIENT_SETTINGS.loopEnabled);
     setSettings(DEFAULT_SETTINGS);
     persistSettings(DEFAULT_SETTINGS);
   }, [persistSettings]);
@@ -250,7 +489,10 @@ export default function App() {
       {/* Pure Minimalist Focus Screen */}
       <main className="relative z-10 flex w-full max-w-2xl flex-col items-center px-6 py-12 text-center">
         {/* Quiet Mode Selector */}
-        <nav aria-label="Timer modes" className="mb-8 flex items-center justify-center gap-6 sm:mb-10 sm:gap-8">
+        <nav
+          aria-label="Timer modes"
+          className="mb-8 flex items-center justify-center gap-6 sm:mb-10 sm:gap-8"
+        >
           {MODES.map((m) => {
             const active = mode === m;
             return (
@@ -322,6 +564,15 @@ export default function App() {
         settings={settings}
         onUpdateSettings={handleUpdateSettings}
         onResetDefaults={handleResetDefaults}
+        ambientPlayback={ambientPlayback}
+        onToggleSound={handleToggleSound}
+        onRemoveSound={handleRemoveSound}
+        onChangeSoundVolume={handleChangeSoundVolume}
+        onMasterPlayPause={handleMasterPlayPause}
+        onMasterStop={handleMasterStop}
+        onChangeMasterVolume={handleChangeMasterVolume}
+        onToggleMute={handleToggleMute}
+        onToggleLoop={handleToggleLoop}
         t={t.settings}
         storageWarning={storageWarning}
         onClearStorageWarning={() => setStorageWarning(null)}

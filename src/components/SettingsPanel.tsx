@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, ImagePlus, RotateCcw, Trash2, Volume2, X } from 'lucide-react';
 import { BUILTIN_BACKGROUNDS } from '../constants';
 import type { TranslationStrings } from '../i18n';
-import type { BackgroundId, Language, UserSettings } from '../types';
+import type { AmbientSoundId, BackgroundId, Language, UserSettings } from '../types';
+import type { AmbientPlaybackSnapshot } from '../utils/ambientAudio';
 import { processCustomBackgroundFile } from '../utils/imageProcessor';
 import { playAlarmChime } from '../utils/sound';
+import { BackgroundSoundsSection } from './BackgroundSoundsSection';
 
 interface SettingsPanelProps {
   isOpen: boolean;
@@ -12,6 +14,15 @@ interface SettingsPanelProps {
   settings: UserSettings;
   onUpdateSettings: (patch: Partial<UserSettings>) => void;
   onResetDefaults: () => void;
+  ambientPlayback: AmbientPlaybackSnapshot;
+  onToggleSound: (id: AmbientSoundId) => void;
+  onRemoveSound: (id: AmbientSoundId) => void;
+  onChangeSoundVolume: (id: AmbientSoundId, volume: number) => void;
+  onMasterPlayPause: () => void;
+  onMasterStop: () => void;
+  onChangeMasterVolume: (volume: number) => void;
+  onToggleMute: () => void;
+  onToggleLoop: () => void;
   t: TranslationStrings['settings'];
   storageWarning: string | null;
   onClearStorageWarning: () => void;
@@ -25,6 +36,15 @@ export function SettingsPanel({
   settings,
   onUpdateSettings,
   onResetDefaults,
+  ambientPlayback,
+  onToggleSound,
+  onRemoveSound,
+  onChangeSoundVolume,
+  onMasterPlayPause,
+  onMasterStop,
+  onChangeMasterVolume,
+  onToggleMute,
+  onToggleLoop,
   t,
   storageWarning,
   onClearStorageWarning,
@@ -118,7 +138,7 @@ export function SettingsPanel({
         role="dialog"
         aria-modal="true"
         aria-label={t.title}
-        className="relative w-full max-w-md overflow-hidden rounded-2xl border border-white/12 bg-zinc-950/94 text-zinc-100 shadow-2xl backdrop-blur-xl sm:fixed sm:top-16 sm:end-6 sm:w-[360px]"
+        className="relative w-full max-w-md overflow-hidden rounded-2xl border border-white/12 bg-zinc-950/94 text-zinc-100 shadow-2xl backdrop-blur-xl sm:fixed sm:top-16 sm:end-6 sm:w-[400px]"
       >
         <div className="max-h-[84dvh] overflow-y-auto p-5 sm:max-h-[calc(100vh-5.5rem)]">
           {/* Header */}
@@ -211,6 +231,23 @@ export function SettingsPanel({
                 </span>
               </button>
             </section>
+
+            <div className="h-px bg-white/8" />
+
+            {/* Background Sounds */}
+            <BackgroundSoundsSection
+              ambientAudioSettings={settings.ambientAudio}
+              playback={ambientPlayback}
+              onToggleSound={onToggleSound}
+              onRemoveSound={onRemoveSound}
+              onChangeSoundVolume={onChangeSoundVolume}
+              onMasterPlayPause={onMasterPlayPause}
+              onMasterStop={onMasterStop}
+              onChangeMasterVolume={onChangeMasterVolume}
+              onToggleMute={onToggleMute}
+              onToggleLoop={onToggleLoop}
+              t={t}
+            />
 
             <div className="h-px bg-white/8" />
 

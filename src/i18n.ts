@@ -1,4 +1,4 @@
-import type { BackgroundId, Language } from './types';
+import type { AmbientSoundId, BackgroundId, Language, SoundCategoryId } from './types';
 
 export interface TranslationStrings {
   appName: string;
@@ -24,6 +24,26 @@ export interface TranslationStrings {
     alarmToggle: string;
     alarmPreview: string;
     alarmPlaying: string;
+    ambientSection: string;
+    ambientAllCategories: string;
+    ambientMasterVolume: string;
+    ambientMute: string;
+    ambientUnmute: string;
+    ambientLoop: string;
+    ambientPlay: string;
+    ambientPause: string;
+    ambientResume: string;
+    ambientStop: string;
+    ambientRemove: string;
+    ambientNoSound: string;
+    ambientNowPlaying: string;
+    ambientReady: string;
+    ambientMixHint: string;
+    ambientVolume: string;
+    ambientLoading: string;
+    ambientError: string;
+    ambientCategories: Record<SoundCategoryId, string>;
+    ambientSounds: Record<AmbientSoundId, string>;
     backgroundSection: string;
     backgrounds: Record<BackgroundId, string>;
     uploadCustom: string;
@@ -66,6 +86,54 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
       alarmToggle: 'Alarm sound',
       alarmPreview: 'Preview sound',
       alarmPlaying: 'Playing...',
+      ambientSection: 'Background Sounds',
+      ambientAllCategories: 'All',
+      ambientMasterVolume: 'Master volume',
+      ambientMute: 'Mute',
+      ambientUnmute: 'Unmute',
+      ambientLoop: 'Loop',
+      ambientPlay: 'Play',
+      ambientPause: 'Pause',
+      ambientResume: 'Resume',
+      ambientStop: 'Stop',
+      ambientRemove: 'Remove from mix',
+      ambientNoSound: 'Select up to 2 sounds to mix',
+      ambientNowPlaying: 'Playing',
+      ambientReady: 'Paused',
+      ambientMixHint: 'Up to 2 sounds at once',
+      ambientVolume: 'Volume',
+      ambientLoading: 'Loading...',
+      ambientError: 'Unable to play this sound. Please try again.',
+      ambientCategories: {
+        rain: 'Rain',
+        fireplace: 'Fireplace',
+        wind: 'Wind',
+        piano: 'Piano',
+        nature: 'Nature',
+        noise: 'Noise',
+        storm: 'Storm',
+        cafe: 'Café',
+      },
+      ambientSounds: {
+        'gentle-rain': 'Gentle rain',
+        'steady-rainfall': 'Steady rainfall',
+        'heavy-rain': 'Heavy rain',
+        'crackling-fireplace': 'Crackling fireplace',
+        'burning-wood': 'Burning wood',
+        'gentle-breeze': 'Gentle breeze',
+        'strong-wind': 'Strong wind',
+        'soft-relaxing-piano': 'Soft relaxing piano',
+        'minimal-ambient-piano': 'Minimal ambient piano',
+        'forest-ambience': 'Forest ambience',
+        'birds-singing': 'Birds singing',
+        'ocean-waves': 'Ocean waves',
+        'white-noise': 'White noise',
+        'brown-noise': 'Brown noise',
+        'pink-noise': 'Pink noise',
+        thunderstorm: 'Thunderstorm',
+        'rain-and-thunder': 'Rain and thunder',
+        'quiet-cafe': 'Quiet café ambience',
+      },
       backgroundSection: 'Background',
       backgrounds: {
         'pure-black': 'Pure Black',
@@ -114,6 +182,54 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
       alarmToggle: 'Alarme sonore',
       alarmPreview: 'Aperçu du son',
       alarmPlaying: 'Lecture...',
+      ambientSection: 'Sons d’ambiance',
+      ambientAllCategories: 'Tout',
+      ambientMasterVolume: 'Volume principal',
+      ambientMute: 'Couper le son',
+      ambientUnmute: 'Rétablir le son',
+      ambientLoop: 'Boucle',
+      ambientPlay: 'Lire',
+      ambientPause: 'Pause',
+      ambientResume: 'Reprendre',
+      ambientStop: 'Arrêter',
+      ambientRemove: 'Retirer du mix',
+      ambientNoSound: 'Sélectionnez jusqu’à 2 sons à mixer',
+      ambientNowPlaying: 'En cours',
+      ambientReady: 'En pause',
+      ambientMixHint: 'Jusqu’à 2 sons simultanés',
+      ambientVolume: 'Volume',
+      ambientLoading: 'Chargement...',
+      ambientError: 'Impossible de lire ce son. Veuillez réessayer.',
+      ambientCategories: {
+        rain: 'Pluie',
+        fireplace: 'Cheminée',
+        wind: 'Vent',
+        piano: 'Piano',
+        nature: 'Nature',
+        noise: 'Bruit',
+        storm: 'Orage',
+        cafe: 'Café',
+      },
+      ambientSounds: {
+        'gentle-rain': 'Pluie douce',
+        'steady-rainfall': 'Pluie régulière',
+        'heavy-rain': 'Forte pluie',
+        'crackling-fireplace': 'Feu de cheminée crépitant',
+        'burning-wood': 'Bois qui brûle',
+        'gentle-breeze': 'Brise légère',
+        'strong-wind': 'Vent fort',
+        'soft-relaxing-piano': 'Piano doux et relaxant',
+        'minimal-ambient-piano': 'Piano ambiant minimal',
+        'forest-ambience': 'Ambiance forêt',
+        'birds-singing': 'Chants d’oiseaux',
+        'ocean-waves': 'Vagues de l’océan',
+        'white-noise': 'Bruit blanc',
+        'brown-noise': 'Bruit brun',
+        'pink-noise': 'Bruit rose',
+        thunderstorm: 'Orage',
+        'rain-and-thunder': 'Pluie et tonnerre',
+        'quiet-cafe': 'Café calme',
+      },
       backgroundSection: 'Arrière-plan',
       backgrounds: {
         'pure-black': 'Noir pur',
@@ -162,6 +278,54 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
       alarmToggle: 'صوت المنبه',
       alarmPreview: 'معاينة الصوت',
       alarmPlaying: 'جاري التشغيل...',
+      ambientSection: 'الأصوات المحيطة',
+      ambientAllCategories: 'الكل',
+      ambientMasterVolume: 'الصوت الرئيسي',
+      ambientMute: 'كتم الصوت',
+      ambientUnmute: 'إلغاء الكتم',
+      ambientLoop: 'تكرار',
+      ambientPlay: 'تشغيل',
+      ambientPause: 'إيقاف مؤقت',
+      ambientResume: 'استئناف',
+      ambientStop: 'إيقاف',
+      ambientRemove: 'إزالة من المزيج',
+      ambientNoSound: 'اختر حتى صوتين للمزج بينهما',
+      ambientNowPlaying: 'قيد التشغيل',
+      ambientReady: 'متوقف مؤقتاً',
+      ambientMixHint: 'حتى صوتين في نفس الوقت',
+      ambientVolume: 'مستوى الصوت',
+      ambientLoading: 'جاري التحميل...',
+      ambientError: 'تعذر تشغيل هذا الصوت. يرجى المحاولة مرة أخرى.',
+      ambientCategories: {
+        rain: 'مطر',
+        fireplace: 'مدفأة',
+        wind: 'رياح',
+        piano: 'بيانو',
+        nature: 'طبيعة',
+        noise: 'ضوضاء',
+        storm: 'عاصفة',
+        cafe: 'مقهى',
+      },
+      ambientSounds: {
+        'gentle-rain': 'مطر خفيف',
+        'steady-rainfall': 'هطول مطر منتظم',
+        'heavy-rain': 'مطر غزير',
+        'crackling-fireplace': 'طقطقة المدفأة',
+        'burning-wood': 'خشب مشتعل',
+        'gentle-breeze': 'نسيم لطيف',
+        'strong-wind': 'رياح قوية',
+        'soft-relaxing-piano': 'بيانو هادئ ومريح',
+        'minimal-ambient-piano': 'بيانو محيطي بسيط',
+        'forest-ambience': 'أجواء الغابة',
+        'birds-singing': 'تغريد الطيور',
+        'ocean-waves': 'أمواج المحيط',
+        'white-noise': 'ضوضاء بيضاء',
+        'brown-noise': 'ضوضاء بنية',
+        'pink-noise': 'ضوضاء وردية',
+        thunderstorm: 'عاصفة رعدية',
+        'rain-and-thunder': 'مطر ورعد',
+        'quiet-cafe': 'أجواء مقهى هادئ',
+      },
       backgroundSection: 'الخلفية',
       backgrounds: {
         'pure-black': 'أسود خالص',

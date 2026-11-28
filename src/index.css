@@ -64,6 +64,20 @@ input[type='range'].minimal-slider:focus-visible {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45);
 }
 
+input[type='range'].minimal-slider-red::-webkit-slider-thumb {
+  background: #ef4444;
+  border-color: #18181b;
+}
+
+input[type='range'].minimal-slider-red::-moz-range-thumb {
+  background: #ef4444;
+  border-color: #18181b;
+}
+
+input[type='range'].minimal-slider-red:focus-visible {
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.45);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,6 +1,6 @@
 let sharedAudioContext: AudioContext | null = null;
 
-function getAudioContext(): AudioContext | null {
+export function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   const AudioCtx =
     window.AudioContext ||
@@ -18,6 +18,8 @@ function getAudioContext(): AudioContext | null {
 
 /**
  * Plays a gentle, resonant two-note harmonic chime using the Web Audio API.
+ * Connected directly to ctx.destination so it stays completely independent from
+ * ambient audio master volume and mute controls.
  * Returns the approximate duration in milliseconds so UI can reflect playback state.
  */
 export function playAlarmChime(): number {
