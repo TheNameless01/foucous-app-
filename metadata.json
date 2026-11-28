@@ -1,0 +1,6 @@
+{
+  "name": "Still — Minimalist Focus Timer",
+  "description": "A distraction-free minimalist focus timer with customizable atmospheric backgrounds and multilingual support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
