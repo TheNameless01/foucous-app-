@@ -1,0 +1,43 @@
+appId: com.still.focus
+productName: Focus
+asar: true
+npmRebuild: false
+
+directories:
+  output: dist
+  buildResources: electron/icons
+
+files:
+  - build/electron/**/*
+  - build/renderer/**/*
+  - package.json
+  - "!node_modules/**/*"
+
+extraResources:
+  - from: electron/icons/icon.ico
+    to: icon.ico
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  icon: electron/icons/icon.ico
+  executableName: Focus
+  requestedExecutionLevel: asInvoker
+
+nsis:
+  artifactName: Focus-Setup-x64.${ext}
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Focus
+  installerIcon: electron/icons/icon.ico
+  uninstallerIcon: electron/icons/icon.ico
+
+portable:
+  artifactName: Focus.${ext}

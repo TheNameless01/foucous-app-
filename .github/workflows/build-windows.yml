@@ -1,0 +1,47 @@
+name: Build Windows Desktop Executables
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Type-check and lint
+        run: npm run lint
+
+      - name: Build Windows installer and portable executable
+        run: npm run dist:win
+
+      - name: Verify generated Windows artifacts
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "dist/Focus.exe")) { throw "Missing dist/Focus.exe" }
+          if (-not (Test-Path "dist/Focus-Setup-x64.exe")) { throw "Missing dist/Focus-Setup-x64.exe" }
+          Get-Item dist/Focus.exe, dist/Focus-Setup-x64.exe | Format-Table Name, Length
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Focus-Windows-x64
+          path: |
+            dist/Focus.exe
+            dist/Focus-Setup-x64.exe
+          if-no-files-found: error

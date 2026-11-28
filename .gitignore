@@ -1,8 +1,11 @@
 node_modules/
-build/
-dist/
+build/electron/
+build/renderer/
 coverage/
 .DS_Store
 *.log
 .env*
 !.env.example
+dist/builder-debug.yml
+dist/builder-effective-config.yaml
+dist/*.blockmap

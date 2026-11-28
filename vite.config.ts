@@ -2,31 +2,37 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type ResolvedConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
+      // Copies src/assets into the active build outDir so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-        },
-      },
+      // in production web and desktop builds. Do not remove.
+      (() => {
+        let resolvedOutDir = 'dist';
+        return {
+          name: 'copy-unbundled-src-assets',
+          apply: 'build',
+          configResolved(config: ResolvedConfig) {
+            resolvedOutDir = config.build.outDir;
+          },
+          closeBundle(error?: Error): void {
+            if (error) {
+              return;
+            }
+            const outDir = path.resolve(__dirname, resolvedOutDir);
+            const srcAssets = path.resolve(__dirname, 'src/assets');
+            const destAssets = path.resolve(outDir, 'src/assets');
+            if (fs.existsSync(outDir) && fs.existsSync(srcAssets)) {
+              fs.cpSync(srcAssets, destAssets, {recursive: true, force: true});
+            }
+          },
+        };
+      })(),
     ],
     resolve: {
       alias: {
